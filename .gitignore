@@ -1,0 +1,25 @@
+# Environnement virtuel
+/.venv
+venv/
+ENV/
+
+# Cache Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# IDE / Editeurs de code
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp
+
+# Fichiers système
+.DS_Store
+Thumbs.db
+
+# Secrets / Variables d'environnement
+.env
