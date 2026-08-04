@@ -43,7 +43,6 @@ OBSIDIAN_VAULT_PATH=/path/to/vault/  # À configurer
 - Next: set up virtual environment and project structure
 
 ## 7. Next Task
-- [ ] Install dependencies inside `.venv` (already activated):
       `pip install python-telegram-bot google-generativeai python-dotenv`
 - [ ] Freeze dependencies: `pip freeze > requirements.txt`
 - [ ] Create `main.py` with a working `/start` command

@@ -1,14 +1,14 @@
-# Environnement virtuel
+# Virtual Environments
 /.venv
 venv/
 ENV/
 
-# Cache Python
+# Python Cache
 __pycache__/
 *.py[cod]
 *$py.class
 
-# IDE / Editeurs de code
+# IDE / code editors
 .vscode/
 .idea/
 *.suo
@@ -17,9 +17,9 @@ __pycache__/
 *.sln
 *.swp
 
-# Fichiers système
+# system files
 .DS_Store
 Thumbs.db
 
-# Secrets / Variables d'environnement
+# Secrets / environemnt variables
 .env
