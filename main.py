@@ -1,10 +1,21 @@
+import asyncio
 import logging
 import os
+from pathlib import Path
 
 from dotenv import load_dotenv
-from telegram.ext import Application, CommandHandler
+from telegram.ext import Application, CommandHandler, MessageHandler, filters
 
-from src.bot.handlers import start
+from src.ai.classifier import DEFAULT_MODEL, FALLBACK_MODEL, IdeaClassifier
+from src.ai.transcriber import DEFAULT_WHISPER_MODEL, LocalTranscriber
+from src.bot.handlers import (
+    DEFAULT_GROUP_SECONDS,
+    handle_text,
+    handle_voice,
+    on_error,
+    save_pending_on_stop,
+    start,
+)
 
 load_dotenv()
 
@@ -14,14 +25,66 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+# httpx logs full request URLs at INFO level, and Telegram URLs contain the bot token.
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("google_genai").setLevel(logging.WARNING)
+logging.getLogger("faster_whisper").setLevel(logging.WARNING)
+
+
+async def _preload_whisper(application: Application) -> None:
+    """Start loading Whisper right away, so the first voice message is not slow."""
+    transcriber: LocalTranscriber = application.bot_data["transcriber"]
+    application.bot_data["preload_task"] = asyncio.create_task(transcriber.preload())
+
 
 def main() -> None:
     token = os.getenv("TELEGRAM_BOT_TOKEN")
     if not token:
         raise ValueError("TELEGRAM_BOT_TOKEN is not set in .env")
 
-    app = Application.builder().token(token).build()
-    app.add_handler(CommandHandler("start", start))
+    allowed_id = os.getenv("ALLOWED_USER_ID", "")
+    if not allowed_id.isdigit():
+        raise ValueError("ALLOWED_USER_ID must be a numeric Telegram user id in .env")
+
+    gemini_key = os.getenv("GEMINI_API_KEY")
+    if not gemini_key:
+        raise ValueError("GEMINI_API_KEY is not set in .env")
+
+    vault = os.getenv("OBSIDIAN_VAULT_PATH", "")
+    if not vault or not Path(vault).expanduser().is_dir():
+        raise ValueError("OBSIDIAN_VAULT_PATH in .env must be an existing folder")
+
+    # Only this user can talk to the bot; everyone else is ignored silently.
+    allowed_only = filters.User(user_id=int(allowed_id))
+
+    try:
+        group_seconds = float(os.getenv("MESSAGE_GROUP_SECONDS", DEFAULT_GROUP_SECONDS))
+    except ValueError as exc:
+        raise ValueError("MESSAGE_GROUP_SECONDS in .env must be a number of seconds") from exc
+
+    app = (
+        Application.builder()
+        .token(token)
+        .post_init(_preload_whisper)
+        .post_stop(save_pending_on_stop)
+        .build()
+    )
+    app.bot_data["group_seconds"] = group_seconds
+    app.bot_data["transcriber"] = LocalTranscriber(
+        model_size=os.getenv("WHISPER_MODEL", DEFAULT_WHISPER_MODEL)
+    )
+    app.bot_data["vault_path"] = Path(vault).expanduser()
+    app.bot_data["classifier"] = IdeaClassifier(
+        api_key=gemini_key,
+        model=os.getenv("GEMINI_MODEL", DEFAULT_MODEL),
+        fallback_model=os.getenv("GEMINI_FALLBACK_MODEL", FALLBACK_MODEL),
+    )
+    app.add_handler(CommandHandler("start", start, filters=allowed_only))
+    app.add_handler(
+        MessageHandler(allowed_only & filters.TEXT & ~filters.COMMAND, handle_text)
+    )
+    app.add_handler(MessageHandler(allowed_only & filters.VOICE, handle_voice))
+    app.add_error_handler(on_error)
 
     logger.info("Bot started. Polling...")
     app.run_polling()

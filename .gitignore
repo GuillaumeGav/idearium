@@ -23,3 +23,9 @@ Thumbs.db
 
 # Secrets / environemnt variables
 .env
+
+# Local test Obsidian vault
+idearium-vault/
+
+# Local backups made before big changes
+.backup-*/
