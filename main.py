@@ -8,6 +8,7 @@ from telegram.ext import Application, CommandHandler, MessageHandler, filters
 
 from src.ai.classifier import DEFAULT_MODEL, FALLBACK_MODEL, IdeaClassifier
 from src.ai.ollama_classifier import DEFAULT_OLLAMA_HOST, OllamaClassifier
+from src.ai.claude_classifier import DEFAULT_CLAUDE_MODEL, FALLBACK_CLAUDE_MODEL, ClaudeClassifier
 from src.ai.transcriber import DEFAULT_WHISPER_MODEL, LocalTranscriber
 from src.bot.handlers import (
     DEFAULT_GROUP_SECONDS,
@@ -66,8 +67,18 @@ def main() -> None:
             fallback_model=os.getenv("GEMINI_FALLBACK_MODEL", FALLBACK_MODEL),
         )
         logger.info("Classification with Gemini")
+    elif provider == "claude":
+        claude_key = os.getenv("ANTHROPIC_API_KEY")
+        if not claude_key:
+            raise ValueError("ANTHROPIC_API_KEY is not set in .env")
+        classifier = ClaudeClassifier(
+            api_key=claude_key,
+            model=os.getenv("CLAUDE_MODEL", DEFAULT_CLAUDE_MODEL),
+            fallback_model=os.getenv("CLAUDE_FALLBACK_MODEL", FALLBACK_CLAUDE_MODEL),
+        )
+        logger.info("Classification with Claude")
     else:
-        raise ValueError("AI_PROVIDER in .env must be 'ollama' or 'gemini'")
+        raise ValueError("AI_PROVIDER in .env must be 'ollama', 'gemini' or 'claude'")
 
     vault = os.getenv("OBSIDIAN_VAULT_PATH", "")
     if not vault or not Path(vault).expanduser().is_dir():
