@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 from telegram.ext import Application, CommandHandler, MessageHandler, filters
 
 from src.ai.classifier import DEFAULT_MODEL, FALLBACK_MODEL, IdeaClassifier
+from src.ai.ollama_classifier import DEFAULT_OLLAMA_HOST, OllamaClassifier
 from src.ai.transcriber import DEFAULT_WHISPER_MODEL, LocalTranscriber
 from src.bot.handlers import (
     DEFAULT_GROUP_SECONDS,
@@ -46,9 +47,27 @@ def main() -> None:
     if not allowed_id.isdigit():
         raise ValueError("ALLOWED_USER_ID must be a numeric Telegram user id in .env")
 
-    gemini_key = os.getenv("GEMINI_API_KEY")
-    if not gemini_key:
-        raise ValueError("GEMINI_API_KEY is not set in .env")
+    provider = os.getenv("AI_PROVIDER", "ollama").strip().lower()
+    if provider == "ollama":
+        ollama_model = os.getenv("OLLAMA_MODEL", "").strip()
+        if not ollama_model:
+            raise ValueError("OLLAMA_MODEL is not set in .env (see `ollama list`)")
+        classifier = OllamaClassifier(
+            model=ollama_model, host=os.getenv("OLLAMA_HOST", DEFAULT_OLLAMA_HOST)
+        )
+        logger.info("Classification with Ollama (%s)", ollama_model)
+    elif provider == "gemini":
+        gemini_key = os.getenv("GEMINI_API_KEY")
+        if not gemini_key:
+            raise ValueError("GEMINI_API_KEY is not set in .env")
+        classifier = IdeaClassifier(
+            api_key=gemini_key,
+            model=os.getenv("GEMINI_MODEL", DEFAULT_MODEL),
+            fallback_model=os.getenv("GEMINI_FALLBACK_MODEL", FALLBACK_MODEL),
+        )
+        logger.info("Classification with Gemini")
+    else:
+        raise ValueError("AI_PROVIDER in .env must be 'ollama' or 'gemini'")
 
     vault = os.getenv("OBSIDIAN_VAULT_PATH", "")
     if not vault or not Path(vault).expanduser().is_dir():
@@ -74,11 +93,7 @@ def main() -> None:
         model_size=os.getenv("WHISPER_MODEL", DEFAULT_WHISPER_MODEL)
     )
     app.bot_data["vault_path"] = Path(vault).expanduser()
-    app.bot_data["classifier"] = IdeaClassifier(
-        api_key=gemini_key,
-        model=os.getenv("GEMINI_MODEL", DEFAULT_MODEL),
-        fallback_model=os.getenv("GEMINI_FALLBACK_MODEL", FALLBACK_MODEL),
-    )
+    app.bot_data["classifier"] = classifier
     app.add_handler(CommandHandler("start", start, filters=allowed_only))
     app.add_handler(
         MessageHandler(allowed_only & filters.TEXT & ~filters.COMMAND, handle_text)

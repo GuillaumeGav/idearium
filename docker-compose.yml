@@ -1,0 +1,22 @@
+services:
+  idearium:
+    build: .
+    container_name: idearium-bot
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      # Obsidian vault — persisted on the host
+      - ./vault:/data/vault
+      # Whisper model cache — downloaded once, kept across rebuilds
+      - whisper-cache:/data/huggingface
+    environment:
+      # Override vault path to match the Docker volume mount
+      - OBSIDIAN_VAULT_PATH=/data/vault
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  whisper-cache:

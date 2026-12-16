@@ -79,15 +79,15 @@ def _normalize_tag(raw: Any) -> str:
 
 
 def parse_response(raw: str | None, known_notes: list[str]) -> Classification:
-    """Validate Gemini's JSON answer and clean it. Raises ClassificationError."""
+    """Validate the AI's JSON answer and clean it. Raises ClassificationError."""
     if not raw:
-        raise ClassificationError("Empty answer from Gemini")
+        raise ClassificationError("Empty answer from the AI")
     try:
         data = json.loads(raw)
     except json.JSONDecodeError as exc:
-        raise ClassificationError("Gemini returned invalid JSON") from exc
+        raise ClassificationError("The AI returned invalid JSON") from exc
     if not isinstance(data, dict):
-        raise ClassificationError("Gemini returned an unexpected JSON shape")
+        raise ClassificationError("The AI returned an unexpected JSON shape")
 
     tags: list[str] = []
     for raw_tag in data.get("tags") or []:

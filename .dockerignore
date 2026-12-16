@@ -1,0 +1,11 @@
+.venv/
+.git/
+.backup-*/
+__pycache__/
+*.pyc
+idearium-vault/
+.env
+.DS_Store
+diag_gemini.py
+README.md
+CLAUDE.md

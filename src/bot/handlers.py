@@ -14,7 +14,7 @@ from telegram.constants import ChatAction
 from telegram.error import TelegramError
 from telegram.ext import Application, ContextTypes
 
-from src.ai.classifier import Classification, ClassificationError, IdeaClassifier
+from src.ai.classifier import Classification, ClassificationError
 from src.ai.transcriber import LocalTranscriber, TranscriptionError
 from src.obsidian.writer import make_title, save_audio, scan_vault, write_note
 
@@ -24,7 +24,7 @@ MAX_VOICE_BYTES = 15 * 1024 * 1024
 TRANSCRIPTION_PREVIEW_CHARS = 300
 FALLBACK_TAG = "a-classer"
 DEFAULT_GROUP_SECONDS = 30.0
-GEMINI_DOWN = "Gemini n'a pas répondu (serveurs surchargés ou délai dépassé)"
+CLASSIFIER_DOWN = "Le classement automatique n'a pas fonctionné"
 
 
 @dataclass
@@ -199,7 +199,7 @@ async def _process_idea(idea: PendingIdea, context: ContextTypes.DEFAULT_TYPE) -
     if message is None or not text:
         return
     vault_path: Path = context.bot_data["vault_path"]
-    classifier: IdeaClassifier = context.bot_data["classifier"]
+    classifier = context.bot_data["classifier"]  # Gemini or Ollama, same interface
     logger.info("Saving one idea from %d message(s) (%d characters)", len(idea.parts), len(text))
 
     await _typing(message)
@@ -240,7 +240,7 @@ async def _process_idea(idea: PendingIdea, context: ContextTypes.DEFAULT_TYPE) -
 async def _save_raw_text(
     message: Message, vault_path: Path, text: str, source: str, count: int
 ) -> None:
-    """Gemini could not classify: keep the text (or transcription) as is, tag it to sort later."""
+    """The AI could not classify: keep the text (or transcription) as is, tag it to sort later."""
     try:
         path = write_note(
             vault_path, title=make_title(text), original=text, source=source, tags=[FALLBACK_TAG]
@@ -248,13 +248,13 @@ async def _save_raw_text(
     except OSError:
         logger.exception("Could not save the raw idea")
         await message.reply_text(
-            f"Erreur : {GEMINI_DOWN.lower()}, et je n'ai pas pu écrire dans le vault. "
+            f"Erreur : {CLASSIFIER_DOWN.lower()}, et je n'ai pas pu écrire dans le vault. "
             "Rien n'a été enregistré."
         )
         return
 
     await message.reply_text(
-        f"{GEMINI_DOWN} : ton idée{_grouped(count)} est quand même enregistrée telle quelle, "
+        f"{CLASSIFIER_DOWN} : ton idée{_grouped(count)} est quand même enregistrée telle quelle, "
         f"sans synthèse ni liens (tag #{FALLBACK_TAG}).\nFichier : {path.name}"
     )
 
