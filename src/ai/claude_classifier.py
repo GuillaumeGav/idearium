@@ -18,7 +18,7 @@ from src.ai.classifier import (
 logger = logging.getLogger(__name__)
 
 DEFAULT_CLAUDE_MODEL = "claude-sonnet-4-20250514"
-FALLBACK_CLAUDE_MODEL = "claude-haiku-4-20250414"
+FALLBACK_CLAUDE_MODEL = "claude-haiku-4-5-20251001"
 REQUEST_TIMEOUT_SECONDS = 60
 RETRY_DELAY_SECONDS = 2.0
 API_URL = "https://api.anthropic.com/v1/messages"
