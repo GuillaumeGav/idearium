@@ -17,7 +17,7 @@ from src.ai.classifier import (
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_CLAUDE_MODEL = "claude-sonnet-4-20250514"
+DEFAULT_CLAUDE_MODEL = "claude-sonnet-4-6"
 FALLBACK_CLAUDE_MODEL = "claude-haiku-4-5-20251001"
 REQUEST_TIMEOUT_SECONDS = 60
 RETRY_DELAY_SECONDS = 2.0
